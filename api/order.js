@@ -19,6 +19,7 @@ export async function handle(order, env) {
         addOrder(env, (n) => ({
           no: n, date: new Date().toISOString(), name: String(order.name).slice(0, 120), phone: String(order.phone).slice(0, 40),
           item: items.map((i) => `${i.category} x${Number(i.quantity) || 1}`).join(', ').slice(0, 300), qty, total, txn: '', paid: false, made: false,
+          lines: items.map((i) => ({ name: String(i.category || '').slice(0, 80), qty: Number(i.quantity) || 1, total: Number(i.total) || 0 })),
           details: items.map((i) => (i.details || []).map((d) => `${d.label}: ${d.value}`).join('; ')).join(' | ').slice(0, 1500),
           address: String(order.address || '').slice(0, 400), notes: String(order.notes || '').slice(0, 400),
         })),

@@ -3,6 +3,7 @@
 import { chatIds, sendTelegramFile, tg, vercel } from './_telegram.js';
 import { storeReady, savePhoto, deletePhoto, updateApproved, patchOrder, readOrders, addOrder, resetOrders } from './_store.js';
 import { xlsx } from './_xlsx.js';
+import { buildReport } from './_report.js';
 
 // works for text reviews (entities) and photo reviews (caption_entities)
 function unpack(message) {
@@ -29,6 +30,7 @@ async function sendSheet(chat, env) {
 
 const HELP = ['Crystanva orders', '',
   '/getall — get all orders at once (Excel sheet, same as /sheet)',
+  '/analytics — PDF report: revenue, orders, best sellers, colours, customers (/analytics 7 = last 7 days)',
   '/paid 12 — mark order #12 as paid (add a transaction ID after it if you want: /paid 12 UTR123)',
   '/made 12 — mark order #12 as made',
   '/unpaid 12 and /unmade 12 — undo',
@@ -59,6 +61,23 @@ async function handleMessage(m, env) {
   const cmd = text.match(/^\/(\w+)(?:@\w+)?\s*([\s\S]*)$/);
   const name = cmd ? cmd[1].toLowerCase() : '';
 
+  if (['analytics', 'report', 'stats', 'revenue'].includes(name)) {
+    // PDF report: /analytics (all time) or /analytics 7 (last 7 days)
+    if (!storeReady(env)) await say('Order storage is not connected yet.');
+    else {
+      try {
+        const days = Math.min(365, Math.max(0, parseInt(cmd[2], 10) || 0));
+        const orders = await readOrders(env);
+        if (!orders.length) await say('No orders yet — the report will be ready after the first one.');
+        else {
+          const pdf = await buildReport(orders, days);
+          const day = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+          await sendTelegramFile(chat, pdf, `crystanva-report-${day}.pdf`, 'application/pdf', days ? `Sales report · last ${days} days` : 'Sales report · all time', env);
+        }
+      } catch (e) { await say(`Could not make the report: ${e.name} ${String(e.message).slice(0, 200)}`); }
+    }
+    return { ok: true, status: 200 };
+  }
   if (['getall', 'sheet', 'orders', 'excel', 'all', 'allorders', 'getallorders'].includes(name)) {
     if (!storeReady(env)) await say('Order storage is not connected yet.');
     else { try { await sendSheet(chat, env); } catch (e) { await say(`Could not make the sheet: ${e.name} ${String(e.message).slice(0, 200)}`); } }
