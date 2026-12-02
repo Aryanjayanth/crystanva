@@ -77,7 +77,7 @@ export const categories = [
     kind: 'pair',
     twoSided: true,
     price: 199, // for the pair
-    sample: { value: 'puzzle', color: 'pink', glitter: 'gold-foil', back: { color: 'clear', glitter: 'silver-glitter', placement: 'top' } },
+    sample: { value: 'puzzle', color: 'pink', glitter: 'gold-glitter', back: { color: 'clear', glitter: 'silver-glitter', placement: 'top' } },
   },
   {
     id: 'shapes',
@@ -170,7 +170,7 @@ export const reviews = [];
 
 // Puzzle heart (Special Keychains): one heart split by a jigsaw seam. Both halves share the same seam;
 // the upper joint is a tab on the right half, the lower joint is a tab on the left half.
-const PUZZLE_SEAM = 'L200 299 L214 299 A26 26 0 1 0 214 277 L200 277 L200 211 L186 211 A26 26 0 1 1 186 189 L200 189 L200 130 Z';
+const PUZZLE_SEAM = 'L200 272 L210 272 A30 30 0 1 0 210 252 L200 252 L200 200 L190 200 A30 30 0 1 1 190 180 L200 180 L200 130 Z';
 export const PUZZLE_LEFT = 'M200 130 C192 84 135 62 88 104 C38 150 60 250 200 350 ' + PUZZLE_SEAM;
 export const PUZZLE_RIGHT = 'M200 130 C208 84 265 62 312 104 C362 150 340 250 200 350 ' + PUZZLE_SEAM;
 export const HEART_PATH = 'M200 350 C60 250 38 150 88 104 C135 62 192 84 200 130 C208 84 265 62 312 104 C362 150 340 250 200 350 Z';

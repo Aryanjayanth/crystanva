@@ -178,30 +178,29 @@ function buildPairHalf(side) {
   return extrudeContours(contours, bb, hole, DIMS.thick);
 }
 
-// Puzzle heart: one whole heart split down the middle by a jigsaw seam. The right half has a round tab that
-// locks into a matching socket in the left half. Seam at x = 0.
-const PK = 0.043;
-const puzzleHeart = (t) => {
-  const x = 16 * Math.sin(t) ** 3;
-  const y = 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t);
-  return new V2(x * PK, (y + 2.5) * PK);
+// Puzzle heart: one whole heart split down the middle by a jigsaw seam with two joints, like the mould:
+// the upper one is a round tab on the right half that locks into the left half, the lower one is a tab on the
+// left half that locks into the right half. Same outline as the flat drawing (400 x 400 space), seam at x = 0.
+const PS = 0.0046;
+const cubic = (p0, p1, p2, p3, t) => {
+  const u = 1 - t;
+  return [0, 1].map((k) => u * u * u * p0[k] + 3 * u * u * t * p1[k] + 3 * u * t * t * p2[k] + t * t * t * p3[k]);
 };
 function buildPuzzleHalf(side) {
   const sign = side === 'left' ? -1 : 1;
-  const N = 56;
+  const conv = ([x, y]) => new V2(sign * (x - 200) * PS, (240 - y) * PS);
   const outline = [];
-  for (let i = 0; i <= N; i++) { const p = puzzleHeart((i / N) * Math.PI); outline.push(new V2(sign * p.x, p.y)); } // dip → lobe → tip
-  const yTop = outline[0].y, yBot = outline[N].y;
-  // two jigsaw joints, like the mould: the upper one is a tab on the right half that locks into the left half,
-  // the lower one is a tab on the left half that locks into the right half
-  const nw = 0.045, kr = 0.115, neck = 0.055, sq = Math.sqrt(kr * kr - nw * nw), al = Math.asin(nw / kr);
-  const joints = [{ y: yBot + (yTop - yBot) * 0.7, dir: -1 }, { y: yBot + (yTop - yBot) * 0.28, dir: 1 }];
+  for (let i = 0; i <= 36; i++) outline.push(conv(cubic([200, 130], [208, 84], [265, 62], [312, 104], i / 36))); // dip → lobe
+  for (let i = 1; i <= 36; i++) outline.push(conv(cubic([312, 104], [362, 150], [340, 250], [200, 350], i / 36))); // lobe → tip
+  const yTop = outline[0].y, yBot = outline[outline.length - 1].y;
+  const nw = 10 * PS, kr = 30 * PS, neck = 10 * PS, sq = Math.sqrt(kr * kr - nw * nw), al = Math.asin(nw / kr);
+  const joints = [{ y: (240 - 190) * PS, dir: -1 }, { y: (240 - 262) * PS, dir: 1 }];
   const seam = [new V2(0, yTop)];
   for (const j of joints) {
     const xr = j.dir * neck, cx = xr + j.dir * sq;
     seam.push(new V2(0, j.y + nw), new V2(xr, j.y + nw));
-    for (let i = 0; i <= 20; i++) {
-      const t = (i / 20) * (2 * Math.PI - 2 * al);
+    for (let i = 0; i <= 24; i++) {
+      const t = (i / 24) * (2 * Math.PI - 2 * al);
       const ang = j.dir < 0 ? al + t : Math.PI - al - t;
       seam.push(new V2(cx + kr * Math.cos(ang), j.y + kr * Math.sin(ang)));
     }
@@ -209,7 +208,7 @@ function buildPuzzleHalf(side) {
   }
   seam.push(new V2(0, yBot));
   let outer = [...outline, ...seam.slice().reverse().slice(1, -1)];
-  const area = outer.reduce((s, p, i) => { const q = outer[(i + 1) % outer.length]; return s + (p.x * q.y - q.x * p.y); }, 0);
+  const area = outer.reduce((acc, p, i) => { const q = outer[(i + 1) % outer.length]; return acc + (p.x * q.y - q.x * p.y); }, 0);
   if (area < 0) outer = outer.reverse();
   const bb = boxOf(outer);
   const contours = [{ outer, holes: [], bb }];
@@ -217,13 +216,13 @@ function buildPuzzleHalf(side) {
   const r = DIMS.thick.r, m = 0.05, need = r + m;
   const xs = [];
   for (let x = bb.minX; x <= bb.maxX; x += 0.015) xs.push(x);
-  xs.sort((a, b) => Math.abs(a - sign * 0.36) - Math.abs(b - sign * 0.36));
+  xs.sort((p, q) => Math.abs(p - sign * 0.3) - Math.abs(q - sign * 0.3));
   let hole = null;
-  const p = new V2();
+  const pt = new V2();
   search: for (let y = bb.maxY - need; y > bb.maxY - 0.6; y -= 0.012) {
-    for (const x of xs) { p.set(x, y); if (inside(p, contours) && clearOf(p, contours, need)) { hole = { x, y, r, m }; break search; } }
+    for (const x of xs) { pt.set(x, y); if (inside(pt, contours) && clearOf(pt, contours, need)) { hole = { x, y, r, m }; break search; } }
   }
-  return extrudeContours(contours, bb, hole, DIMS.thick);
+  return { ...extrudeContours(contours, bb, hole, DIMS.thick), edge: 0.03 };
 }
 
 // Built pieces and glitter are cached, so switching back to a letter/colour is instant.
@@ -313,7 +312,7 @@ function makeFlakes(piece, glitter, placement, clear, side) {
   for (let tries = 0; pts.length < N && tries < N * 6; tries++) {
     const t = r() < 0.03 ? r() : sampleT(r(), placement); // a few strays everywhere, like a real pour
     const x = bbox.minX + r() * (bbox.maxX - bbox.minX), y = bbox.minY + t * (bbox.maxY - bbox.minY);
-    if (!inside(v.set(x, y), contours)) continue;
+    if (!inside(v.set(x, y), contours)) continue; if (piece.edge && !clearOf(v, contours, piece.edge)) continue;
     if (hole && Math.hypot(x - hole.x, y - hole.y) < hole.r + 0.035) continue;
     // coloured resin: glitter sits in the clear layer over the colour; clear resin: all the way through
     const sign = side === 'front' ? 1 : side === 'back' ? -1 : r() < 0.55 ? 1 : -1;
