@@ -241,6 +241,7 @@ a { color: inherit; }
 }
 .shape svg { width: 40px; height: 40px; }
 .shape path { fill: var(--cream-2); stroke: var(--navy); stroke-width: 14; }
+.shape rect { fill: var(--cream-2); stroke: var(--navy); stroke-width: 14; }
 .shape:hover { border-color: var(--teal); }
 .shape.on { border-color: var(--navy); box-shadow: inset 0 0 0 1.5px var(--navy); }
 .shape.on path { fill: var(--teal); }

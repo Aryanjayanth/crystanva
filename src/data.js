@@ -145,6 +145,7 @@ export const describe = (item) => {
   if (item.kind === 'letter') details.push({ label: 'Letter', value: item.value });
   if (item.kind === 'shape') details.push({ label: 'Shape', value: shapes.find((s) => s.id === item.value)?.name });
   if (item.kind === 'plate') details.push({ label: 'Shape', value: plates.find((s) => s.id === item.value)?.name });
+  if (item.kind === 'pair') details.push({ label: 'Heart style', value: item.value === 'puzzle' ? 'Puzzle heart' : 'Classic heart' });
   const side = (label, look) => {
     const lc = colors.find((x) => x.id === look.color);
     const lg = glitters.find((x) => x.id === look.glitter);

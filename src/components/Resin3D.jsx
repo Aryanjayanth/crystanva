@@ -178,11 +178,50 @@ function buildPairHalf(side) {
   return extrudeContours(contours, bb, hole, DIMS.thick);
 }
 
+// Puzzle heart: one whole heart split down the middle by a jigsaw seam. The right half has a round tab that
+// locks into a matching socket in the left half. Seam at x = 0.
+const PK = 0.043;
+const puzzleHeart = (t) => {
+  const x = 16 * Math.sin(t) ** 3;
+  const y = 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t);
+  return new V2(x * PK, (y + 2.5) * PK);
+};
+function buildPuzzleHalf(side) {
+  const sign = side === 'left' ? -1 : 1;
+  const N = 56;
+  const outline = [];
+  for (let i = 0; i <= N; i++) { const p = puzzleHeart((i / N) * Math.PI); outline.push(new V2(sign * p.x, p.y)); } // dip → lobe → tip
+  const yTop = outline[0].y, yBot = outline[N].y;
+  const yc = yBot + (yTop - yBot) * 0.42; // height of the tab
+  const nw = 0.04, kr = 0.1; // neck half-width, knob radius
+  const cx = -0.06 - Math.sqrt(kr * kr - nw * nw), xr = cx + Math.sqrt(kr * kr - nw * nw);
+  const a0 = Math.asin(nw / kr);
+  const seam = [new V2(0, yTop), new V2(0, yc + nw), new V2(xr, yc + nw)];
+  for (let i = 0; i <= 18; i++) { const a = a0 + (i / 18) * (2 * Math.PI - 2 * a0); seam.push(new V2(cx + kr * Math.cos(a), yc + kr * Math.sin(a))); }
+  seam.push(new V2(xr, yc - nw), new V2(0, yc - nw), new V2(0, yBot));
+  let outer = [...outline, ...seam.slice().reverse().slice(1, -1)];
+  const area = outer.reduce((s, p, i) => { const q = outer[(i + 1) % outer.length]; return s + (p.x * q.y - q.x * p.y); }, 0);
+  if (area < 0) outer = outer.reverse();
+  const bb = boxOf(outer);
+  const contours = [{ outer, holes: [], bb }];
+  // keyring hole near the top of the outer lobe
+  const r = DIMS.thick.r, m = 0.05, need = r + m;
+  const xs = [];
+  for (let x = bb.minX; x <= bb.maxX; x += 0.015) xs.push(x);
+  xs.sort((a, b) => Math.abs(a - sign * 0.36) - Math.abs(b - sign * 0.36));
+  let hole = null;
+  const p = new V2();
+  search: for (let y = bb.maxY - need; y > bb.maxY - 0.6; y -= 0.012) {
+    for (const x of xs) { p.set(x, y); if (inside(p, contours) && clearOf(p, contours, need)) { hole = { x, y, r, m }; break search; } }
+  }
+  return extrudeContours(contours, bb, hole, DIMS.thick);
+}
+
 // Built pieces and glitter are cached, so switching back to a letter/colour is instant.
 const pieceCache = new Map();
 function getPiece(kind, value, font) {
   const key = `${kind}|${value}`;
-  if (!pieceCache.has(key)) pieceCache.set(key, kind === 'pair' ? buildPairHalf(value) : buildPiece(kind, value, font));
+  if (!pieceCache.has(key)) pieceCache.set(key, kind === 'pair' ? (value.startsWith('p') ? buildPuzzleHalf(value === 'pleft' ? 'left' : 'right') : buildPairHalf(value)) : buildPiece(kind, value, font));
   return pieceCache.get(key);
 }
 const flakeCache = new Map();
@@ -505,7 +544,7 @@ function Piece({ kind, value, color, glitter, placement, back, showBack, font, s
 
 /* Special Keychains: two tags that slide together so their cut-outs form a heart.
    Keychain 1 uses color/glitter/placement, keychain 2 uses `back`. */
-function PairPiece({ color, glitter, placement = 'top', back, showBack, still }) {
+function PairPiece({ color, glitter, placement = 'top', back, showBack, still, puzzle = false }) {
   const b = back || { color: 'clear', glitter: 'silver-glitter', placement: 'top' };
   const col1 = colors.find((c) => c.id === color), col2 = colors.find((c) => c.id === b.color);
   const g1 = glitters.find((x) => x.id === glitter), g2 = glitters.find((x) => x.id === b.glitter);
@@ -514,10 +553,10 @@ function PairPiece({ color, glitter, placement = 'top', back, showBack, still })
   const core2 = useMemo(() => new THREE.MeshPhysicalMaterial({ roughness: 0.32, clearcoat: 0.4, envMapIntensity: 0.9 }), []);
   useEffect(() => { if (col2) core2.color.set(col2.hex); }, [col2, core2]);
   useEffect(() => () => core2.dispose(), [core2]);
-  const L = useMemo(() => getPiece('pair', 'left'), []);
-  const R = useMemo(() => getPiece('pair', 'right'), []);
-  const f1 = useMemo(() => getFlakes('pair', 'left', L, g1, placement, clear1), [L, g1, placement, clear1]);
-  const f2 = useMemo(() => getFlakes('pair', 'right', R, g2, b.placement || 'top', clear2), [R, g2, b.placement, clear2]);
+  const L = useMemo(() => getPiece('pair', puzzle ? 'pleft' : 'left'), [puzzle]);
+  const R = useMemo(() => getPiece('pair', puzzle ? 'pright' : 'right'), [puzzle]);
+  const f1 = useMemo(() => getFlakes('pair', puzzle ? 'pleft' : 'left', L, g1, placement, clear1), [L, g1, placement, clear1]);
+  const f2 = useMemo(() => getFlakes('pair', puzzle ? 'pright' : 'right', R, g2, b.placement || 'top', clear2), [R, g2, b.placement, clear2]);
 
   const group = useRef(), gl = useRef(), gr = useRef();
   const { invalidate } = useThree();
@@ -621,7 +660,7 @@ export default function Resin3D({ kind = 'letter', value = 'J', color = 'pink', 
         <directionalLight position={[-4, 1.5, -3]} intensity={0.6} />
         <group position={[0, lift, 0]}>
           {kind === 'pair'
-            ? <PairPiece color={color} glitter={glitter} placement={placement} back={back} showBack={showBack} still={still} />
+            ? <PairPiece puzzle={value === 'puzzle'} color={color} glitter={glitter} placement={placement} back={back} showBack={showBack} still={still} />
             : <Piece kind={kind} value={value} color={color} glitter={glitter} placement={placement} back={back} showBack={showBack} font={font} still={still} />}
         </group>
         <Shadow />

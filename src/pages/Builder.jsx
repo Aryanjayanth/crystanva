@@ -66,6 +66,25 @@ export default function Builder({ item, setItem, onAdd, onBuy, editing, back }) 
           </div>
         )}
 
+        {item.kind === 'pair' && (
+          <div className="opt">
+            <h4><span>{step++}</span> Heart style</h4>
+            <div className="shapes">
+              {[['pair', 'Classic heart', 'Smooth curved heart cut-out'], ['puzzle', 'Puzzle heart', 'Two halves that lock together']].map(([id, label, hint]) => (
+                <button key={id} type="button" className={`shape ${item.value === id ? 'on' : ''}`} onClick={() => set({ value: id })}>
+                  <svg viewBox="0 0 400 400" aria-hidden>
+                    {id === 'pair'
+                      ? <><rect x="40" y="90" width="150" height="220" rx="18" /><rect x="210" y="90" width="150" height="220" rx="18" /></>
+                      : <><path d="M196 130 C188 84 135 62 88 104 C38 150 60 250 196 350 L196 262 L174 262 A28 28 0 1 1 174 218 L196 218 Z" /><path d="M204 130 C212 84 265 62 312 104 C362 150 340 250 204 350 L204 262 L182 262 A28 28 0 1 1 182 218 L204 218 Z" opacity=".55" /></>}
+                  </svg>
+                  <span>{label}</span>
+                  <small className="shape-price">{hint}</small>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
         {twoSided && (
           <div className="opt">
             <h4><span>{step++}</span> {item.kind === 'pair' ? 'Pick a keychain to design' : 'Pick a side to design'}</h4>

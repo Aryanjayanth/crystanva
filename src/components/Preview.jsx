@@ -181,8 +181,40 @@ function Tassel({ pos, uid, hex }) {
 /* ---------- the resin piece ---------- */
 /* ---------- Special Keychains: two tags whose cut-outs form a heart (light 2D version) ---------- */
 const HEART_D = 'M200 350 C60 250 38 150 88 104 C135 62 192 84 200 130 C208 84 265 62 312 104 C362 150 340 250 200 350 Z';
-function PairPreview({ color = 'pink', glitter = 'gold-foil', back, float = true, className = '' }) {
+// puzzle heart: two halves of one heart; the right half's round tab locks into the left half
+const PUZZLE_L = 'M196 130 C188 84 135 62 88 104 C38 150 60 250 196 350 L196 262 L174 262 A28 28 0 1 1 174 218 L196 218 Z';
+const PUZZLE_R = 'M204 130 C212 84 265 62 312 104 C362 150 340 250 204 350 L204 262 L182 262 A28 28 0 1 1 182 218 L204 218 Z';
+function PuzzlePreview({ color, glitter, back, float, className }) {
   const uid = useId().replace(/:/g, '');
+  const b = back || { color: 'clear', glitter: 'silver-glitter' };
+  const half = (c, g, d, x0, seed, id) => {
+    const col = colors.find((k) => k.id === c), gl = glitters.find((k) => k.id === g);
+    const r = rng(hashStr(seed + g));
+    const dots = gl && gl.kind !== 'none' ? Array.from({ length: 80 }, () => ({ x: x0 + r() * 170, y: 70 + Math.pow(r(), 1.6) * 280, s: 1.5 + r() * (gl.kind === 'foil' ? 6 : 3) })) : [];
+    return (
+      <g>
+        <clipPath id={`${uid}${id}`}><path d={d} /></clipPath>
+        <path d={d} fill={col?.hex ?? '#fff'} opacity={col?.clear ? 0.35 : 1} />
+        <g clipPath={`url(#${uid}${id})`}>{dots.map((p, i) => <circle key={i} cx={p.x} cy={p.y} r={p.s} fill={gl.hex} opacity="0.85" />)}</g>
+        <path d={d} fill="none" stroke="#fff" strokeOpacity=".75" strokeWidth="3" strokeLinejoin="round" />
+      </g>
+    );
+  };
+  return (
+    <div className={`pv ${float ? 'pv-float' : ''} ${className}`}>
+      <svg viewBox="-60 -100 520 520" role="img" aria-label="puzzle heart keychains">
+        <ellipse cx="200" cy="372" rx="150" ry="10" fill="#1a2a55" opacity=".15" />
+        <circle cx="108" cy="84" r="20" fill="none" stroke="#c9ced6" strokeWidth="5" />
+        <circle cx="292" cy="84" r="20" fill="none" stroke="#c9ced6" strokeWidth="5" />
+        <g transform="translate(-4 0)">{half(color, glitter, PUZZLE_L, 40, 'L', 'l')}</g>
+        <g transform="translate(4 0)">{half(b.color, b.glitter, PUZZLE_R, 200, 'R', 'r')}</g>
+      </svg>
+    </div>
+  );
+}
+function PairPreview({ color = 'pink', glitter = 'gold-foil', back, value, float = true, className = '' }) {
+  const uid = useId().replace(/:/g, '');
+  if (value === 'puzzle') return <PuzzlePreview color={color} glitter={glitter} back={back} float={float} className={className} />;
   const b = back || { color: 'clear', glitter: 'silver-glitter' };
   const tag = (c, g, x0, seed) => {
     const col = colors.find((k) => k.id === c), gl = glitters.find((k) => k.id === g);
