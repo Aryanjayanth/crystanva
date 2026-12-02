@@ -77,7 +77,7 @@ export const categories = [
     kind: 'pair',
     twoSided: true,
     price: 199, // for the pair
-    sample: { value: 'pair', color: 'pink', glitter: 'gold-foil', back: { color: 'clear', glitter: 'silver-glitter', placement: 'top' } },
+    sample: { value: 'puzzle', color: 'pink', glitter: 'gold-foil', back: { color: 'clear', glitter: 'silver-glitter', placement: 'top' } },
   },
   {
     id: 'shapes',
@@ -108,7 +108,7 @@ export const defaultItem = (categoryId, name = '') => {
   return {
     category: categoryId,
     kind: c.kind,
-    value: c.kind === 'letter' ? initialOf(name) : c.kind === 'pair' ? 'pair' : c.kind === 'shape' ? 'circle' : c.kind === 'plate' ? 'hexagon' : c.kind,
+    value: c.kind === 'letter' ? initialOf(name) : c.kind === 'pair' ? 'puzzle' : c.kind === 'shape' ? 'circle' : c.kind === 'plate' ? 'hexagon' : c.kind,
     ...(c.twoSided ? { back: { color: 'clear', glitter: 'silver-glitter', placement: 'all' } } : {}),
     color: 'pink',
     glitter: 'gold-foil',
