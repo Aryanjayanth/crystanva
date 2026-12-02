@@ -729,3 +729,10 @@ h1, h2, h3 { font-weight: 500; }
 .prev-order small { display: block; color: var(--muted); font-size: 12px; }
 .prev-art { width: 44px; flex: none; border-radius: 10px; background: var(--cream-2); padding: 2px; }
 .prev-art .item-img, .prev-art .pv { width: 100%; display: block; }
+
+/* heart-style picker icons */
+.shape .heart-icon { width: 54px; height: 54px; }
+.shape .heart-icon .half-a, .shape .heart-icon .half-b { stroke-width: 12; stroke-linejoin: round; }
+.shape .heart-icon .half-a { fill: #f4a6c5; stroke: var(--navy); }
+.shape .heart-icon .half-b { fill: #d7dbe6; stroke: var(--navy); }
+@media (max-width: 560px) { .shape .heart-icon { width: 46px; height: 46px; } }

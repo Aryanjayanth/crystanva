@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo, useState } from 'react';
-import { colors, glitters, shapes, plates, bookmarkShape, penBarrel } from '../data';
+import { colors, glitters, shapes, plates, bookmarkShape, penBarrel, PUZZLE_LEFT, PUZZLE_RIGHT } from '../data';
 
 /* ---------- helpers ---------- */
 function rng(seed) {
@@ -182,8 +182,8 @@ function Tassel({ pos, uid, hex }) {
 /* ---------- Special Keychains: two tags whose cut-outs form a heart (light 2D version) ---------- */
 const HEART_D = 'M200 350 C60 250 38 150 88 104 C135 62 192 84 200 130 C208 84 265 62 312 104 C362 150 340 250 200 350 Z';
 // puzzle heart: two halves of one heart; the right half's round tab locks into the left half
-const PUZZLE_L = 'M196 130 C188 84 135 62 88 104 C38 150 60 250 196 350 L196 262 L174 262 A28 28 0 1 1 174 218 L196 218 Z';
-const PUZZLE_R = 'M204 130 C212 84 265 62 312 104 C362 150 340 250 204 350 L204 262 L182 262 A28 28 0 1 1 182 218 L204 218 Z';
+const PUZZLE_L = PUZZLE_LEFT;
+const PUZZLE_R = PUZZLE_RIGHT;
 function PuzzlePreview({ color, glitter, back, float, className }) {
   const uid = useId().replace(/:/g, '');
   const b = back || { color: 'clear', glitter: 'silver-glitter' };

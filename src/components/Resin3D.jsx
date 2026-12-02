@@ -192,13 +192,22 @@ function buildPuzzleHalf(side) {
   const outline = [];
   for (let i = 0; i <= N; i++) { const p = puzzleHeart((i / N) * Math.PI); outline.push(new V2(sign * p.x, p.y)); } // dip → lobe → tip
   const yTop = outline[0].y, yBot = outline[N].y;
-  const yc = yBot + (yTop - yBot) * 0.42; // height of the tab
-  const nw = 0.04, kr = 0.1; // neck half-width, knob radius
-  const cx = -0.06 - Math.sqrt(kr * kr - nw * nw), xr = cx + Math.sqrt(kr * kr - nw * nw);
-  const a0 = Math.asin(nw / kr);
-  const seam = [new V2(0, yTop), new V2(0, yc + nw), new V2(xr, yc + nw)];
-  for (let i = 0; i <= 18; i++) { const a = a0 + (i / 18) * (2 * Math.PI - 2 * a0); seam.push(new V2(cx + kr * Math.cos(a), yc + kr * Math.sin(a))); }
-  seam.push(new V2(xr, yc - nw), new V2(0, yc - nw), new V2(0, yBot));
+  // two jigsaw joints, like the mould: the upper one is a tab on the right half that locks into the left half,
+  // the lower one is a tab on the left half that locks into the right half
+  const nw = 0.045, kr = 0.115, neck = 0.055, sq = Math.sqrt(kr * kr - nw * nw), al = Math.asin(nw / kr);
+  const joints = [{ y: yBot + (yTop - yBot) * 0.7, dir: -1 }, { y: yBot + (yTop - yBot) * 0.28, dir: 1 }];
+  const seam = [new V2(0, yTop)];
+  for (const j of joints) {
+    const xr = j.dir * neck, cx = xr + j.dir * sq;
+    seam.push(new V2(0, j.y + nw), new V2(xr, j.y + nw));
+    for (let i = 0; i <= 20; i++) {
+      const t = (i / 20) * (2 * Math.PI - 2 * al);
+      const ang = j.dir < 0 ? al + t : Math.PI - al - t;
+      seam.push(new V2(cx + kr * Math.cos(ang), j.y + kr * Math.sin(ang)));
+    }
+    seam.push(new V2(xr, j.y - nw), new V2(0, j.y - nw));
+  }
+  seam.push(new V2(0, yBot));
   let outer = [...outline, ...seam.slice().reverse().slice(1, -1)];
   const area = outer.reduce((s, p, i) => { const q = outer[(i + 1) % outer.length]; return s + (p.x * q.y - q.x * p.y); }, 0);
   if (area < 0) outer = outer.reverse();

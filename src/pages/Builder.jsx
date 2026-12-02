@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import Resin from '../components/Resin.jsx';
-import { categories, colors, glitters, shapes, plates, placements, describe, priceOf, FLORAL_PRICE } from '../data';
+import { categories, colors, glitters, shapes, plates, placements, describe, priceOf, FLORAL_PRICE, HEART_PATH, PUZZLE_LEFT, PUZZLE_RIGHT } from '../data';
 
 const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
 
@@ -72,10 +72,19 @@ export default function Builder({ item, setItem, onAdd, onBuy, editing, back }) 
             <div className="shapes">
               {[['pair', 'Classic heart', 'Smooth curved heart cut-out'], ['puzzle', 'Puzzle heart', 'Two halves that lock together']].map(([id, label, hint]) => (
                 <button key={id} type="button" className={`shape ${item.value === id ? 'on' : ''}`} onClick={() => set({ value: id })}>
-                  <svg viewBox="0 0 400 400" aria-hidden>
+                  <svg className="heart-icon" viewBox="0 0 400 400" aria-hidden>
                     {id === 'pair'
-                      ? <><rect x="40" y="90" width="150" height="220" rx="18" /><rect x="210" y="90" width="150" height="220" rx="18" /></>
-                      : <><path d="M196 130 C188 84 135 62 88 104 C38 150 60 250 196 350 L196 262 L174 262 A28 28 0 1 1 174 218 L196 218 Z" /><path d="M204 130 C212 84 265 62 312 104 C362 150 340 250 204 350 L204 262 L182 262 A28 28 0 1 1 182 218 L204 218 Z" opacity=".55" /></>}
+                      ? <>
+                          <mask id="classic-heart-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="400" height="400">
+                            <rect width="400" height="400" style={{ fill: '#fff', stroke: 'none' }} />
+                            <path d={HEART_PATH} transform="translate(200 215) scale(0.5) translate(-200 -230)" style={{ fill: '#000', stroke: 'none' }} />
+                          </mask>
+                          <g mask="url(#classic-heart-mask)">
+                            <rect x="36" y="70" width="160" height="260" rx="26" className="half-a" />
+                            <rect x="204" y="70" width="160" height="260" rx="26" className="half-b" />
+                          </g>
+                        </>
+                      : <><path d={PUZZLE_LEFT} transform="translate(-6 0)" className="half-a" /><path d={PUZZLE_RIGHT} transform="translate(6 0)" className="half-b" /></>}
                   </svg>
                   <span>{label}</span>
                   <small className="shape-price">{hint}</small>

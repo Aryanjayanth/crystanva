@@ -167,3 +167,10 @@ export const describe = (item) => {
 // (they arrive in your Telegram), e.g.:
 // { name: 'Ananya R.', rating: 5, text: 'Loved it!', item: { kind: 'letter', value: 'A', color: 'white', glitter: 'rosegold-foil' } },
 export const reviews = [];
+
+// Puzzle heart (Special Keychains): one heart split by a jigsaw seam. Both halves share the same seam;
+// the upper joint is a tab on the right half, the lower joint is a tab on the left half.
+const PUZZLE_SEAM = 'L200 299 L214 299 A26 26 0 1 0 214 277 L200 277 L200 211 L186 211 A26 26 0 1 1 186 189 L200 189 L200 130 Z';
+export const PUZZLE_LEFT = 'M200 130 C192 84 135 62 88 104 C38 150 60 250 200 350 ' + PUZZLE_SEAM;
+export const PUZZLE_RIGHT = 'M200 130 C208 84 265 62 312 104 C362 150 340 250 200 350 ' + PUZZLE_SEAM;
+export const HEART_PATH = 'M200 350 C60 250 38 150 88 104 C135 62 192 84 200 130 C208 84 265 62 312 104 C362 150 340 250 200 350 Z';
