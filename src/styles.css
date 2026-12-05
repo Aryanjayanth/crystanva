@@ -157,7 +157,8 @@ a { color: inherit; }
 .section-head h2 { font-size: clamp(36px, 5vw, 56px); line-height: 1.05; }
 .section-head p { color: var(--muted); font-size: 17px; margin: 14px 0 0; }
 
-.cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 22px; }
+.pause-note { max-width: 640px; margin: 32px auto 0; padding: 16px 20px; text-align: center; line-height: 1.55; border: 1px solid var(--gold); border-radius: 16px; background: rgba(201, 164, 92, .1); }
+.cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
 .card {
   position: relative; text-align: left;
   background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius);
@@ -736,3 +737,8 @@ h1, h2, h3 { font-weight: 500; }
 .shape .heart-icon .half-a { fill: #f4a6c5; stroke: var(--navy); }
 .shape .heart-icon .half-b { fill: #d7dbe6; stroke: var(--navy); }
 @media (max-width: 560px) { .shape .heart-icon { width: 46px; height: 46px; } }
+
+/* three collections: centre the last card when the grid has two columns */
+@media (max-width: 1080px) {
+  .cards > .card:last-child:nth-child(odd) { grid-column: 1 / -1; justify-self: center; width: calc(50% - 6px); }
+}

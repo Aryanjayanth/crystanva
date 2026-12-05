@@ -25,7 +25,8 @@ function linesOf(o) {
 const tally = (map, key, n = 1) => map.set(key, (map.get(key) || 0) + n);
 const top = (map, n) => [...map.entries()].sort((a, b) => b[1] - a[1]).slice(0, n);
 
-export function stats(allOrders, days = 0, now = Date.now()) {
+export function stats(everyOrder, days = 0, now = Date.now()) {
+  const allOrders = everyOrder.filter((o) => !o.removed);
   const since = days > 0 ? now - days * 86400e3 : 0;
   const orders = allOrders.filter((o) => new Date(o.date).getTime() >= since);
   const isPaid = (o) => Boolean(o.paid || o.txn);

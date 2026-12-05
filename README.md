@@ -1,6 +1,6 @@
 # Crystanva — Made for you
 
-Order site for handmade resin keychains, bookmarks and pens.
+Order site for handmade resin keychains.
 Built with React + Vite + Framer Motion. Orders are sent to your Telegram.
 
 ## Run it on your computer

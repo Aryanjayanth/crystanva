@@ -8,7 +8,7 @@ import Builder from './pages/Builder.jsx';
 import Order from './pages/Order.jsx';
 import Done from './pages/Done.jsx';
 import Cart from './pages/Cart.jsx';
-import { defaultItem } from './data';
+import { defaultItem, canOrder } from './data';
 import { preload3D } from './components/Resin.jsx';
 
 const RenderStudio = lazy(() => import('./components/RenderStudio.jsx'));
@@ -25,7 +25,7 @@ export default function App() {
   useEffect(() => { localStorage.setItem('crystanva-name', name); }, [name]);
 
   // cart (kept on this device) and the pieces being checked out
-  const [cart, setCart] = useState(() => { try { return JSON.parse(localStorage.getItem('crystanva-cart') || '[]'); } catch { return []; } });
+  const [cart, setCart] = useState(() => { try { return JSON.parse(localStorage.getItem('crystanva-cart') || '[]').filter((l) => canOrder(l.item.category)); } catch { return []; } });
   useEffect(() => { localStorage.setItem('crystanva-cart', JSON.stringify(cart)); }, [cart]);
   const [history, setHistory] = useState(() => { try { return JSON.parse(localStorage.getItem('crystanva-orders') || '[]'); } catch { return []; } });
   useEffect(() => { localStorage.setItem('crystanva-orders', JSON.stringify(history)); }, [history]);
@@ -57,7 +57,7 @@ export default function App() {
     go('cart');
   };
   const editLine = (l) => { setItem(l.item); setEditing(l.id); go('builder'); };
-  const reorder = (o) => { setCart((c) => [...c, ...o.lines.map((l, i) => ({ id: `${Date.now()}${c.length}${i}`, item: l.item, qty: l.qty }))]); window.scrollTo(0, 0); };
+  const reorder = (o) => { setCart((c) => [...c, ...o.lines.filter((l) => canOrder(l.item.category)).map((l, i) => ({ id: `${Date.now()}${c.length}${i}`, item: l.item, qty: l.qty }))]); window.scrollTo(0, 0); };
   const buyNow = () => { setLines([{ item, qty: 1 }]); setFromCart(false); go('order'); };
   const checkout = () => { setLines(cart.map(({ item: it, qty }) => ({ item: it, qty }))); setFromCart(true); go('order'); };
 

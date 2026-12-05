@@ -1,5 +1,5 @@
 import ItemImage from '../components/ItemImage.jsx';
-import { describe, priceOf } from '../data';
+import { describe, priceOf, canOrder } from '../data';
 
 const brief = (item) => describe(item).details.filter((d) => /Colour|Glitter:/.test(d.label)).map((d) => d.value).join(' · ');
 const day = (iso) => new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
@@ -28,7 +28,9 @@ export default function Cart({ cart, setCart, history, reorder, edit, addMore, c
               </li>
             ))}
           </ul>
-          <button className="btn ghost" onClick={() => reorder(o)}>Order again</button>
+          {o.lines.some((l) => canOrder(l.item.category))
+            ? <button className="btn ghost" onClick={() => reorder(o)}>Order again</button>
+            : <p className="muted small">Sorry, this item is not available right now.</p>}
         </article>
       ))}
     </div>
@@ -39,7 +41,7 @@ export default function Cart({ cart, setCart, history, reorder, edit, addMore, c
       <section className="cart">
         <div className="cart-empty">
           <h1>Your cart is empty</h1>
-          <p className="muted">Design a keychain or pen and add it here.</p>
+          <p className="muted">Design a keychain and add it here.</p>
           <button className="btn primary" onClick={addMore}>Browse collections</button>
         </div>
         {previous}

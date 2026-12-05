@@ -93,9 +93,14 @@ export const categories = [
     blurb: 'Write with a little sparkle.',
     kind: 'pen',
     price: 149,
+    unavailable: true, // paused (manufacturing problem): delete this line to sell pens again
     sample: { value: 'pen', color: 'clear', glitter: 'gold-glitter' },
   },
 ];
+
+// what can be ordered right now
+export const shop = categories.filter((c) => !c.unavailable);
+export const canOrder = (categoryId) => shop.some((c) => c.id === categoryId);
 
 // first letter of the customer's name (A–Z), or J if there isn't one
 export const initialOf = (name = '') => {
@@ -137,7 +142,7 @@ export const fromPrice = (c) => {
   const opts = c.kind === 'plate' ? plates : c.kind === 'shape' ? shapes.filter((x) => Boolean(x.special) === Boolean(c.twoSided)) : [];
   return Math.min(c.price ?? PRICE, ...opts.map((o) => o.price ?? c.price ?? PRICE));
 };
-export const lowestPrice = () => Math.min(...categories.map(fromPrice));
+export const lowestPrice = () => Math.min(...shop.map(fromPrice));
 
 export const describe = (item) => {
   const c = categories.find((x) => x.id === item.category);

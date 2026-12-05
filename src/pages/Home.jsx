@@ -4,7 +4,7 @@ import ItemImage from '../components/ItemImage.jsx';
 import Facets from '../components/Facets.jsx';
 import Resin from '../components/Resin.jsx';
 import ReviewForm from '../components/ReviewForm.jsx';
-import { categories, colors, glitters, reviews, initialOf, fromPrice, lowestPrice } from '../data';
+import { categories, shop, colors, glitters, reviews, initialOf, fromPrice, lowestPrice } from '../data';
 
 const combos = [
   ['pink', 'gold-foil'], ['white', 'rosegold-foil'], ['clear', 'gold-glitter'],
@@ -53,7 +53,7 @@ function Hero({ name, setName, start }) {
             <AnimatePresence mode="wait"><motion.em key={display} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }}>{display}</motion.em></AnimatePresence>.
           </span>
         </h1>
-        <p className="lead">Keychains and pens poured by hand in the colours and sparkle <i>you</i> choose. Design it here and we'll make it just for you.</p>
+        <p className="lead">Keychains poured by hand in the colours and sparkle <i>you</i> choose. Design it here and we'll make it just for you.</p>
         <label className="name-field">
           <span>What should we call you?</span>
           <input value={name} onChange={(e) => setName(e.target.value.slice(0, 24))} placeholder="Type your name" />
@@ -86,7 +86,7 @@ function Collections({ start }) {
         <p>Every piece starts at <b>₹{lowestPrice()}</b> and is customised by you.</p>
       </div>
       <div className="cards">
-        {categories.map((c, idx) => (
+        {shop.map((c, idx) => (
           <motion.button
             key={c.id}
             className="card"
@@ -108,6 +108,11 @@ function Collections({ start }) {
           </motion.button>
         ))}
       </div>
+      {shop.length < categories.length && (
+        <p className="pause-note" role="note">
+          <b>Sorry for the inconvenience!</b> Resin pens are not available right now because of a manufacturing problem. We hope to bring them back soon.
+        </p>
+      )}
     </section>
   );
 }

@@ -18,14 +18,16 @@ const yn = (v) => (v ? 'Yes' : 'No');
 async function sendSheet(chat, env) {
   const orders = await readOrders(env);
   if (!orders.length) return tg('sendMessage', { chat_id: chat, text: 'No orders yet — the sheet will appear after the first one.' }, env);
-  const rows = [['Order No', 'Name', 'Phone', 'Item', 'Price (₹)', 'Paid', 'Made', 'Transaction ID', 'Date', 'Qty', 'Details', 'Address', 'Notes'],
-    ...orders.map((o) => [o.no, o.name, o.phone, o.item, o.total, yn(o.paid || o.txn), yn(o.made), o.txn || '', when(o.date), o.qty, o.details || '', o.address || '', o.notes || ''])];
-  const bytes = xlsx(rows, [10, 22, 15, 28, 11, 7, 7, 20, 20, 6, 60, 36, 30]);
-  const unpaid = orders.filter((o) => !(o.paid || o.txn)).length;
-  const todo = orders.filter((o) => !o.made).length;
+  const rows = [['Order No', 'Name', 'Phone', 'Item', 'Price (₹)', 'Paid', 'Made', 'Transaction ID', 'Date', 'Qty', 'Details', 'Address', 'Notes', 'Status', 'Issue'],
+    ...orders.map((o) => [o.no, o.name, o.phone, o.item, o.total, yn(o.paid || o.txn), yn(o.made), o.txn || '', when(o.date), o.qty, o.details || '', o.address || '', o.notes || '', o.removed ? 'Removed' : 'Active', o.issue || ''])];
+  const bytes = xlsx(rows, [10, 22, 15, 28, 11, 7, 7, 20, 20, 6, 60, 36, 30, 10, 44]);
+  const active = orders.filter((o) => !o.removed);
+  const unpaid = active.filter((o) => !(o.paid || o.txn)).length;
+  const todo = active.filter((o) => !o.made).length;
+  const gone = orders.length - active.length;
   const day = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
   return sendTelegramFile(chat, bytes, `crystanva-orders-${day}.xlsx`, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-    `${orders.length} order${orders.length > 1 ? 's' : ''} · ${unpaid} unpaid · ${todo} not made yet`, env);
+    `${active.length} order${active.length === 1 ? '' : 's'} · ${unpaid} unpaid · ${todo} not made yet${gone ? ` · ${gone} removed` : ''}`, env);
 }
 
 const HELP = ['Crystanva orders', '',
@@ -33,8 +35,10 @@ const HELP = ['Crystanva orders', '',
   '/analytics — PDF report: revenue, orders, best sellers, colours, customers (/analytics 7 = last 7 days)',
   '/paid 12 — mark order #12 as paid (add a transaction ID after it if you want: /paid 12 UTR123)',
   '/made 12 — mark order #12 as made',
-  '/unpaid 12 and /unmade 12 — undo',
-  'You can also reply to an order message with the transaction ID.'].join(String.fromCharCode(10));
+  '/unpaid 12 and /unmade 12 (or /notmade 12) — undo',
+  '/remove 12 pen could not be made — remove an order and note the issue',
+  '/restore 12 — bring a removed order back',
+  'You can also reply to an order message with /made, /paid, /remove <issue>, or just the transaction ID.'].join(String.fromCharCode(10));
 
 // what each command changes on an order
 const ACTIONS = {
@@ -42,8 +46,11 @@ const ACTIONS = {
   unpaid: (o) => ({ ...o, paid: false, txn: '' }),
   made: (o) => ({ ...o, made: true }),
   unmade: (o) => ({ ...o, made: false }),
+  remove: (o, rest) => ({ ...o, removed: true, issue: rest.slice(0, 200) }),
+  restore: (o) => ({ ...o, removed: false, issue: '' }),
 };
-const DONE = { paid: 'marked as paid', unpaid: 'marked as not paid', made: 'marked as made', unmade: 'marked as not made' };
+const ALIASES = { notmade: 'unmade', notpaid: 'unpaid', cancel: 'remove', delete: 'remove' };
+const DONE = { paid: 'marked as paid', unpaid: 'marked as not paid', made: 'marked as made', unmade: 'marked as not made', remove: 'removed', restore: 'restored' };
 
 // Commands and replies typed in the shop chats (you and your friends).
 async function handleMessage(m, env) {
@@ -58,8 +65,9 @@ async function handleMessage(m, env) {
   }
   const say = (text) => tg('sendMessage', { chat_id: chat, text, reply_to_message_id: m.message_id, allow_sending_without_reply: true }, env);
   const text = m.text.trim();
-  const cmd = text.match(/^\/(\w+)(?:@\w+)?\s*([\s\S]*)$/);
-  const name = cmd ? cmd[1].toLowerCase() : '';
+  const cmd = text.match(/^\/([a-z_]+)(?:@\w+)?\s*([\s\S]*)$/i);
+  const word = cmd ? cmd[1].toLowerCase() : '';
+  const name = ALIASES[word] || word;
 
   if (['analytics', 'report', 'stats', 'revenue'].includes(name)) {
     // PDF report: /analytics (all time) or /analytics 7 (last 7 days)
@@ -123,10 +131,23 @@ async function handleMessage(m, env) {
 
   // "/paid 12", "/paid 12 UTR123", "/made 12" — or a plain reply to an order message (saves the transaction ID)
   let action = null; let no = null; let rest = '';
+  const repliedNo = Number((m.reply_to_message?.text?.match(/New Crystanva order #(\d+)/) || [])[1]) || null;
   if (ACTIONS[name]) {
-    const p = cmd[2].match(/^#?(\d+)\s*([\s\S]*)$/);
-    if (!p) { await say(`Add the order number, like: /${name} 12`); return { ok: true, status: 200 }; }
-    action = name; no = Number(p[1]); rest = p[2].trim();
+    // the number comes from the command, or from the order message being replied to
+    const p = cmd[2].match(/^#?(\d+)\b\s*([\s\S]*)$/);
+    if (!p && !repliedNo) {
+      // tapping a command in the menu sends it without a number: show which orders it could apply to
+      let hint = '';
+      try {
+        const want = { paid: (o) => !(o.paid || o.txn), made: (o) => !o.made, remove: () => true, restore: (o) => o.removed }[name];
+        const open = want ? (await readOrders(env)).filter((o) => Boolean(o.removed) === (name === 'restore') && want(o)).slice(-15) : [];
+        if (open.length) hint = ['', '', ...open.map((o) => `#${o.no} ${o.name} · ₹${o.total}`)].join(String.fromCharCode(10));
+      } catch { /* the example below is enough */ }
+      await say(`Add the order number, like: /${name} 12${name === 'remove' ? ' reason for removing' : ''}${hint}`);
+      return { ok: true, status: 200 };
+    }
+    action = name; no = p ? Number(p[1]) : repliedNo; rest = (p ? p[2] : cmd[2]).trim();
+    if (action === 'remove' && !rest) { await say(`Write the issue too, like: /remove ${no} pen could not be made`); return { ok: true, status: 200 }; }
   } else if (!cmd && m.reply_to_message?.text?.includes('New Crystanva order')) {
     action = 'paid'; no = Number((m.reply_to_message.text.match(/order #(\d+)/) || [])[1]); rest = text;
   }
@@ -136,7 +157,8 @@ async function handleMessage(m, env) {
   try {
     found = await patchOrder(env, no, (o) => ACTIONS[action](o, rest));
   } catch (e) { await say(`Could not save: ${e.name} ${String(e.message).slice(0, 150)}`); return { ok: true, status: 200 }; }
-  await say(found ? `✅ Order #${no} ${DONE[action]}${action === 'paid' && rest ? ` · transaction ID ${rest.slice(0, 80)}` : ''}` : `Order #${no} was not found.`);
+  const extra = action === 'paid' && rest ? ` · transaction ID ${rest.slice(0, 80)}` : action === 'remove' ? ` · issue: ${rest.slice(0, 200)}\nSend /restore ${no} to undo.` : '';
+  await say(found ? `✅ Order #${no} ${DONE[action]}${extra}` : `Order #${no} was not found.`);
   return { ok: true, status: 200 };
 }
 
