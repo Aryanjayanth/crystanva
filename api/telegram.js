@@ -14,12 +14,12 @@ function unpack(message) {
 
 // Excel sheet of every order: Order No, Name, Phone, Item, Price, Paid, Made, Transaction ID (+ date, qty, details)
 const when = (iso) => new Date(iso).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
-const yn = (v) => (v ? 'Yes' : 'No');
+const yn = (v) => ({ v: v ? 'Yes' : 'No', style: v ? 'good' : 'bad' }); // green / red in the sheet
 async function sendSheet(chat, env) {
   const orders = await readOrders(env);
   if (!orders.length) return tg('sendMessage', { chat_id: chat, text: 'No orders yet — the sheet will appear after the first one.' }, env);
   const rows = [['Order No', 'Name', 'Phone', 'Item', 'Price (₹)', 'Paid', 'Made', 'Transaction ID', 'Date', 'Qty', 'Details', 'Address', 'Notes', 'Status', 'Issue'],
-    ...orders.map((o) => [o.no, o.name, o.phone, o.item, o.total, yn(o.paid || o.txn), yn(o.made), o.txn || '', when(o.date), o.qty, o.details || '', o.address || '', o.notes || '', o.removed ? 'Removed' : 'Active', o.issue || ''])];
+    ...orders.map((o) => [o.no, o.name, o.phone, o.item, o.total, yn(o.paid || o.txn), yn(o.made), o.txn || '', when(o.date), o.qty, o.details || '', o.address || '', o.notes || '', { v: o.removed ? 'Removed' : 'Active', style: o.removed ? 'bad' : 'good' }, o.issue || ''])];
   const bytes = xlsx(rows, [10, 22, 15, 28, 11, 7, 7, 20, 20, 6, 60, 36, 30, 10, 44]);
   const active = orders.filter((o) => !o.removed);
   const unpaid = active.filter((o) => !(o.paid || o.txn)).length;

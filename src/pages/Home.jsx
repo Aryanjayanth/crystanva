@@ -110,7 +110,7 @@ function Collections({ start }) {
       </div>
       {shop.length < categories.length && (
         <p className="pause-note" role="note">
-          <b>Sorry for the inconvenience!</b> Resin pens are not available right now because of a manufacturing problem. We hope to bring them back soon.
+          <b>Sorry for the inconvenience!</b> Resin pens are not available right now due to a production issue. We hope to bring them back soon.
         </p>
       )}
     </section>
